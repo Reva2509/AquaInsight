@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaInsight: AI-Powered Groundwater Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+
+                .chatbot-container {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 380px;
+            z-index: 1000;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            overflow: hidden;
+            display: none;
+        }
+        
+        .chatbot-header {
+            background: linear-gradient(135deg, #1e5799 0%, #207cca 100%);
+            color: white;
+            padding: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+        
+        .chatbot-title {
+            display: flex;
+            align-items: center;
+            font-size: 1.2rem;
+        }
+        
+        .chatbot-title i {
+            margin-right: 10px;
+            font-size: 1.5rem;
+        }
+        
+        .chatbot-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .chatbot-body {
+            background-color: white;
+            height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chatbot-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message {
+            padding: 12px 16px;
+            border-radius: 18px;
+            max-width: 85%;
+            line-height: 1.4;
+        }
+        
+        .message-bot {
+            background-color: #e6f2ff;
+            align-self: flex-start;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .message-user {
+            background-color: #207cca;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .chatbot-input {
+            padding: 15px;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .chatbot-input input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            outline: none;
+        }
+        
+        .chatbot-input button {
+            background-color: #207cca;
+            color: white;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .chatbot-trigger {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background-color: #207cca;
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(32, 124, 202, 0.4);
+            z-index: 999;
+            transition: transform 0.3s ease;
+        }
+        
+        .chatbot-trigger:hover {
+            transform: scale(1.1);
+        }
+        
+        .chatbot-trigger i {
+            font-size: 1.8rem;
+        }
+        
+        .ml-example {
+            background-color: #f8fafc;
+            border-left: 4px solid #2ecc71;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .quick-questions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .quick-question {
+            background-color: #e6f2ff;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        
+        .quick-question:hover {
+            background-color: #d0e5ff;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .chatbot-container {
+                width: 90%;
+                right: 5%;
+                bottom: 20px;
+            }
+        }
+        :root {
+            --primary: #1a6fb4;
+            --secondary: #20c997;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --safe: #28a745;
+            --light: #f8f9fa;
+            --dark: #343a40;
+            --gray: #6c757d;
+            --shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f0f8ff;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary), #0d4d8c);
+            color: white;
+            padding: 1.5rem 0;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logo i {
+            font-size: 2.2rem;
+        }
+        
+        .logo h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        
+        .logo span {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .tagline {
+            font-style: italic;
+            background-color: rgba(255,255,255,0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 25px;
+            margin: 30px 0;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            padding: 25px;
+            transition: transform 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        
+        .card-header h2 {
+            color: var(--primary);
+            font-size: 1.4rem;
+        }
+        
+        .card-header i {
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        
+        .status-safe {
+            background-color: rgba(40, 167, 69, 0.15);
+            color: var(--safe);
+        }
+        
+        .status-warning {
+            background-color: rgba(255, 193, 7, 0.15);
+            color: #b38f00;
+        }
+        
+        .status-critical {
+            background-color: rgba(220, 53, 69, 0.15);
+            color: var(--danger);
+        }
+        
+        .risk-score {
+            font-size: 2.5rem;
+            font-weight: 800;
+            text-align: center;
+            margin: 15px 0;
+        }
+        
+        .risk-low { color: var(--safe); }
+        .risk-medium { color: var(--warning); }
+        .risk-high { color: var(--danger); }
+        
+        .chart-container {
+            height: 250px;
+            margin: 20px 0;
+        }
+        
+        .map-container {
+            height: 350px;
+            border-radius: 8px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+        
+        .insight-box {
+            background-color: #f8f9fa;
+            border-left: 4px solid var(--primary);
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .alert {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .alert-warning {
+            background-color: rgba(255, 193, 7, 0.15);
+            border-left: 4px solid var(--warning);
+        }
+        
+        .alert-danger {
+            background-color: rgba(220, 53, 69, 0.15);
+            border-left: 4px solid var(--danger);
+        }
+        
+        .alert-info {
+            background-color: rgba(32, 201, 151, 0.15);
+            border-left: 4px solid var(--secondary);
+        }
+        
+        .action-list {
+            list-style-type: none;
+            margin-top: 15px;
+        }
+        
+        .action-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .action-list li i {
+            color: var(--secondary);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #0d4d8c;
+        }
+        
+        .btn-secondary {
+            background-color: var(--secondary);
+        }
+        
+        .btn-secondary:hover {
+            background-color: #199d7a;
+        }
+        
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #ddd;
+            margin-bottom: 25px;
+        }
+        
+        .tab {
+            padding: 12px 25px;
+            cursor: pointer;
+            font-weight: 600;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab.active {
+            color: var(--primary);
+            border-bottom: 3px solid var(--primary);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .prediction-cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .prediction-card {
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+            background-color: #f8f9fa;
+        }
+        
+        .prediction-value {
+            font-size: 2rem;
+            font-weight: 800;
+            margin: 10px 0;
+        }
+        
+        .community-report {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .report-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        
+        footer {
+            background-color: var(--dark);
+            color: white;
+            padding: 30px 0;
+            margin-top: 50px;
+            text-align: center;
+        }
+        
+        .sdg-impact {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        @media (max-width: 1200px) {
+            .dashboard {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .prediction-cards {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+            
+            .community-report {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-tint"></i>
+                    <div>
+                        <h1>AquaInsight</h1>
+                        <span>AI-Powered Groundwater Management</span>
+                    </div>
+                </div>
+                <div class="tagline">
+                    "Transforming groundwater data into predictive insights, real-time alerts, and actionable recommendations using AI"
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <div class="container">
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('dashboard')">Smart Water Advisor</div>
+            <div class="tab" onclick="switchTab('map')">Risk Zone Map</div>
+            <div class="tab" onclick="switchTab('calculator')">Water Usage Calculator</div>
+            <div class="tab" onclick="switchTab('community')">Community Reporting</div>
+            <div class="tab" onclick="switchTab('predictions')">AI Predictions</div>
+        </div>
+        
+        <!-- Smart Water Advisor Dashboard -->
+        <div id="dashboard" class="tab-content active">
+            <div class="dashboard">
+                <!-- Risk Overview Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-exclamation-triangle"></i> Risk Overview</h2>
+                        <span id="overall-status" class="status-indicator status-warning">Warning</span>
+                    </div>
+                    <div class="risk-score risk-medium" id="risk-score">68</div>
+                    <p style="text-align: center; margin-bottom: 20px;">Groundwater Risk Score (0-100)</p>
+                    
+                    <div class="insight-box">
+                        <h4><i class="fas fa-lightbulb"></i> Key Insight</h4>
+                        <p>Groundwater levels have dropped 12% compared to last year. Current extraction rates are 15% above sustainable limits.</p>
+                    </div>
+                    
+                    <div class="alert alert-warning">
+                        <i class="fas fa-bell"></i>
+                        <div>
+                            <strong>Warning:</strong> Water quality in your area shows elevated nitrate levels (12 mg/L). Consider testing your well.
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Water Level Trends Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-chart-line"></i> Water Level Trends</h2>
+                        <i class="fas fa-water"></i>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="waterLevelChart"></canvas>
+                    </div>
+                    <div class="insight-box">
+                        <p>Groundwater levels are declining at a rate of 0.8 meters per year. The pre-monsoon dip is more pronounced this season.</p>
+                    </div>
+                </div>
+                
+                <!-- Recommended Actions Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-tasks"></i> Recommended Actions</h2>
+                        <i class="fas fa-list-check"></i>
+                    </div>
+                    
+                    <ul class="action-list">
+                        <li><i class="fas fa-check-circle"></i> Reduce extraction by 20% during summer months</li>
+                        <li><i class="fas fa-check-circle"></i> Install rainwater harvesting system (potential: 45,000 L/year)</li>
+                        <li><i class="fas fa-check-circle"></i> Switch to drip irrigation for agricultural plots</li>
+                        <li><i class="fas fa-check-circle"></i> Implement soil moisture sensors to optimize watering</li>
+                        <li><i class="fas fa-check-circle"></i> Conduct groundwater recharge through percolation tanks</li>
+                    </ul>
+                    
+                    <div class="alert alert-info" style="margin-top: 20px;">
+                        <i class="fas fa-seedling"></i>
+                        <div>
+                            <strong>Sustainable Impact:</strong> Following these recommendations could reduce water consumption by 35% and improve groundwater levels by 1.2m in 12 months.
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Water Quality Monitor Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-flask"></i> Water Quality Monitor</h2>
+                        <span class="status-indicator status-safe">Safe</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="qualityChart"></canvas>
+                    </div>
+                    <p>Key parameters within safe limits except for slight nitrate elevation in northern zones.</p>
+                </div>
+                
+                <!-- Early Warning Alerts Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-bell"></i> Early Warning System</h2>
+                        <i class="fas fa-exclamation-circle"></i>
+                    </div>
+                    
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <div>
+                            <strong>CRITICAL:</strong> Zone B-12 groundwater level dropped below critical threshold (45m). Over-extraction detected.
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <div>
+                            <strong>WARNING:</strong> Rainfall deficit of 22% this monsoon season. Expect accelerated depletion.
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <strong>ADVISORY:</strong> High agricultural water demand expected in next 30 days. Plan extraction schedules.
+                        </div>
+                    </div>
+                    
+                    <button style="width: 100%; margin-top: 15px;">
+                        <i class="fas fa-envelope"></i> Subscribe to Alerts
+                    </button>
+                </div>
+                
+                <!-- SDG Impact Tracker Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-globe-asia"></i> SDG-6 Impact Tracking</h2>
+                        <i class="fas fa-trophy"></i>
+                    </div>
+                    
+                    <div style="text-align: center; margin: 20px 0;">
+                        <div style="font-size: 3rem; color: var(--primary);">72%</div>
+                        <div>SDG-6 Target Progress</div>
+                    </div>
+                    
+                    <p><i class="fas fa-check" style="color: var(--safe);"></i> <strong>Clean Water Access:</strong> 89% of monitored wells provide safe drinking water</p>
+                    <p><i class="fas fa-exclamation-triangle" style="color: var(--warning);"></i> <strong>Sustainable Management:</strong> Extraction rates need reduction in 4 zones</p>
+                    <p><i class="fas fa-check" style="color: var(--safe);"></i> <strong>Water Quality:</strong> 94% of samples within WHO guidelines</p>
+                    <p><i class="fas fa-exclamation-triangle" style="color: var(--warning);"></i> <strong>Ecosystem Protection:</strong> 2 wetland areas at risk from depletion</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Risk Zone Map -->
+        <div id="map" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-map"></i> Groundwater Risk Zone Map</h2>
+                    <i class="fas fa-search-location"></i>
+                </div>
+                
+                <div class="map-container" id="mapContainer"></div>
+                
+                <div style="display: flex; justify-content: space-between; margin-top: 20px;">
+                    <div>
+                        <span class="status-indicator status-safe" style="margin-right: 10px;">Safe Zone</span>
+                        <span class="status-indicator status-warning" style="margin-right: 10px;">Warning Zone</span>
+                        <span class="status-indicator status-critical">Critical Zone</span>
+                    </div>
+                    
+                    <div>
+                        <button onclick="loadCGWBData()">
+                            <i class="fas fa-database"></i> Load CGWB Data
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="insight-box" style="margin-top: 20px;">
+                    <h4><i class="fas fa-map-marker-alt"></i> Location Insights</h4>
+                    <p><strong>Your Area (Zone C-7):</strong> Moderate risk due to agricultural over-extraction. Nearby areas show safe levels. Consider implementing community recharge projects.</p>
+                    <p><strong>High-Risk Zone (B-12):</strong> Industrial water use exceeds sustainable limits. Immediate action required to prevent aquifer depletion.</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Water Usage Calculator -->
+        <div id="calculator" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-calculator"></i> Water Usage & Sustainability Calculator</h2>
+                    <i class="fas fa-hand-holding-water"></i>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+                    <div>
+                        <h3 style="margin-bottom: 20px;">Enter Your Water Usage Details</h3>
+                        
+                        <div class="form-group">
+                            <label for="borewell-depth">Borewell Depth (meters)</label>
+                            <input type="number" id="borewell-depth" value="60">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="motor-capacity">Motor Capacity (HP)</label>
+                            <input type="number" id="motor-capacity" value="7.5">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="daily-hours">Daily Usage (hours)</label>
+                            <input type="number" id="daily-hours" value="4">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="water-table">Current Water Table Depth (meters)</label>
+                            <input type="number" id="water-table" value="18">
+                        </div>
+                        
+                        <button onclick="calculateSustainability()" style="width: 100%;">
+                            <i class="fas fa-calculator"></i> Calculate Sustainability
+                        </button>
+                    </div>
+                    
+                    <div>
+                        <h3 style="margin-bottom: 20px;">Sustainability Assessment</h3>
+                        
+                        <div id="calculator-results">
+                            <div style="text-align: center; padding: 30px;">
+                                <i class="fas fa-calculator" style="font-size: 4rem; color: #ddd; margin-bottom: 20px;"></i>
+                                <p>Enter your water usage details and click "Calculate Sustainability" to see your assessment.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Community Reporting -->
+        <div id="community" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-users"></i> Community Reporting Module</h2>
+                    <i class="fas fa-comment-dots"></i>
+                </div>
+                
+                <p>Report groundwater issues in your area to help update local risk assessments and alert authorities.</p>
+                
+                <div class="community-report">
+                    <input type="text" class="report-input" id="issue-location" placeholder="Enter your location or zone">
+                    <select class="report-input" id="issue-type">
+                        <option value="">Select Issue Type</option>
+                        <option value="dry-borewell">Dry Borewell</option>
+                        <option value="contamination">Water Contamination</option>
+                        <option value="over-extraction">Over-Extraction Observed</option>
+                        <option value="low-pressure">Low Water Pressure</option>
+                        <option value="other">Other Issue</option>
+                    </select>
+                    <button onclick="submitReport()" class="btn-secondary">
+                        <i class="fas fa-paper-plane"></i> Submit Report
+                    </button>
+                </div>
+                
+                <div style="margin-top: 30px;">
+                    <h3>Recent Community Reports</h3>
+                    <div id="reports-list">
+                        <!-- Reports will be dynamically added here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- AI Predictions -->
+        <div id="predictions" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-brain"></i> AI-Based Groundwater Predictions</h2>
+                    <i class="fas fa-robot"></i>
+                </div>
+                
+                <p>Machine learning model forecasts based on historical groundwater data, rainfall patterns, and extraction rates.</p>
+                
+                <div class="prediction-cards">
+                    <div class="prediction-card">
+                        <h3>3-Month Forecast</h3>
+                        <div class="prediction-value" style="color: var(--warning);">-1.2m</div>
+                        <p>Expected groundwater level change</p>
+                        <div class="status-indicator status-warning" style="margin-top: 10px;">Moderate Decline</div>
+                    </div>
+                    
+                    <div class="prediction-card">
+                        <h3>6-Month Forecast</h3>
+                        <div class="prediction-value" style="color: var(--danger);">-2.8m</div>
+                        <p>Expected groundwater level change</p>
+                        <div class="status-indicator status-critical" style="margin-top: 10px;">Critical Decline</div>
+                    </div>
+                    
+                    <div class="prediction-card">
+                        <h3>12-Month Forecast</h3>
+                        <div class="prediction-value" style="color: var(--danger);">-4.5m</div>
+                        <p>Expected groundwater level change</p>
+                        <div class="status-indicator status-critical" style="margin-top: 10px;">Critical Decline</div>
+                    </div>
+                </div>
+                
+                <div class="chart-container" style="height: 300px; margin-top: 30px;">
+                    <canvas id="predictionChart"></canvas>
+                </div>
+                
+                <div class="insight-box" style="margin-top: 20px;">
+                    <h4><i class="fas fa-lightbulb"></i> AI Model Insight</h4>
+                    <p>The time-series forecasting model (LSTM neural network) predicts continued groundwater depletion at an accelerating rate unless extraction patterns change. The model is 92% accurate based on back-testing against historical data.</p>
+                </div>
+                
+                <button onclick="runAdvancedPrediction()" style="width: 100%; margin-top: 20px;">
+                    <i class="fas fa-cogs"></i> Run Advanced Prediction Model
+                </button>
+            </div>
+        </div>
+    </div>
+    <button class="btn" onclick="openChatbot()">Ask ML Questions in Chatbot →</button><div class="chatbot-trigger" onclick="openChatbot()">
+        <i class="fas fa-robot"></i>
+    </div>
+
+    <!-- Chatbot Container -->
+    <div class="chatbot-container" id="chatbotContainer">
+        <div class="chatbot-header" onclick="toggleChatbot()">
+            <div class="chatbot-title">
+                <i class="fas fa-robot"></i>
+                Water Management Assistant
+            </div>
+            <button class="chatbot-close" onclick="closeChatbot()">×</button>
+        </div>
+        <div class="chatbot-body">
+            <div class="chatbot-messages" id="chatbotMessages">
+                <!-- Messages will be added here by JavaScript -->
+            </div>
+            <div class="chatbot-input">
+                <input type="text" id="chatbotInput" placeholder="Ask about water management or ML applications..." onkeypress="handleChatbotKeyPress(event)">
+                <button onclick="sendChatbotMessage()">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <div class="container">
+            <p>AquaInsight: AI-Powered Groundwater Management System</p>
+            <p>Integrated with CGWB (Central Ground Water Board) data sources | SDG-6 Alignment Tracking</p>
+            
+            <div class="sdg-impact">
+                <i class="fas fa-tint" style="font-size: 2rem;"></i>
+                <div>
+                    <h3>Contributing to Sustainable Development Goal 6</h3>
+                    <p>Clean Water and Sanitation for All</p>
+                </div>
+            </div>
+            
+            <p style="margin-top: 20px; font-size: 0.9rem; opacity: 0.8;">
+                This system transforms groundwater data into predictive insights, real-time alerts, and actionable recommendations using AI.
+            </p>
+        </div>
+    </footer>
+    
+    <script>
+        // Initialize charts
+        let waterLevelChart, qualityChart, predictionChart;
+        let map;
+        
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+            initializeMap();
+            loadReports();
+            simulateDataUpdates();
+            initChatbot();
+        });
+         let chatbotOpen = false;
+        
+        function initChatbot() {
+            const messagesDiv = document.getElementById('chatbotMessages');
+            
+            // Add welcome message
+            addBotMessage("Hello! I'm your Water Management Assistant. I can help explain how machine learning can optimize water usage, answer questions about groundwater management, and clarify concepts from the dashboard. How can I help you today?");
+            
+            // Add quick question buttons
+            setTimeout(() => {
+                addQuickQuestions();
+            }, 500);
+        }
+        
+        function openChatbot() {
+            document.getElementById('chatbotContainer').style.display = 'block';
+            chatbotOpen = true;
+            document.getElementById('chatbotInput').focus();
+        }
+        
+        function closeChatbot() {
+            document.getElementById('chatbotContainer').style.display = 'none';
+            chatbotOpen = false;
+        }
+        
+        function toggleChatbot() {
+            if (chatbotOpen) {
+                closeChatbot();
+            } else {
+                openChatbot();
+            }
+        }
+        
+        function addBotMessage(text) {
+            const messagesDiv = document.getElementById('chatbotMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message message-bot';
+            messageDiv.innerHTML = text;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function addUserMessage(text) {
+            const messagesDiv = document.getElementById('chatbotMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message message-user';
+            messageDiv.textContent = text;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function addQuickQuestions() {
+            const messagesDiv = document.getElementById('chatbotMessages');
+            const quickQuestionsDiv = document.createElement('div');
+            quickQuestionsDiv.className = 'quick-questions';
+            quickQuestionsDiv.innerHTML = `
+                <p>Try asking me:</p>
+                <button class="quick-question" onclick="askQuickQuestion('How can ML predict water usage?')">How can ML predict water usage?</button>
+                <button class="quick-question" onclick="askQuickQuestion('What is smart irrigation?')">What is smart irrigation?</button>
+                <button class="quick-question" onclick="askQuickQuestion('How to reduce agricultural water waste?')">How to reduce agricultural water waste?</button>
+                <button class="quick-question" onclick="askQuickQuestion('Explain groundwater recharge')">Explain groundwater recharge</button>
+            `;
+            messagesDiv.appendChild(quickQuestionsDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function askQuickQuestion(question) {
+            document.getElementById('chatbotInput').value = question;
+            sendChatbotMessage();
+        }
+        
+        function handleChatbotKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendChatbotMessage();
+            }
+        }
+        
+        function sendChatbotMessage() {
+            const input = document.getElementById('chatbotInput');
+            const message = input.value.trim();
+            
+            if (message === '') return;
+            
+            // Add user message
+            addUserMessage(message);
+            
+            // Clear input
+            input.value = '';
+            
+            // Process and respond
+            setTimeout(() => {
+                processChatbotQuery(message);
+            }, 500);
+        }
+        
+        function processChatbotQuery(query) {
+            query = query.toLowerCase();
+            let response = "";
+            
+            // ML-related questions
+            if (query.includes('ml') || query.includes('machine learning') || query.includes('ai') || query.includes('artificial intelligence')) {
+                if (query.includes('predict') || query.includes('forecast') || query.includes('usage')) {
+                    response = `<strong>ML for Water Usage Prediction:</strong><br><br>
+                    Machine learning can predict water usage through several methods:<br><br>
+                    1. <strong>Time Series Analysis:</strong> Algorithms like LSTM (Long Short-Term Memory) networks analyze historical usage patterns to forecast future demand.<br>
+                    2. <strong>Weather Integration:</strong> ML models combine water usage data with weather forecasts (temperature, rainfall, humidity) to predict changes in demand.<br>
+                    3. <strong>Pattern Recognition:</strong> Identifies daily/weekly/seasonal usage patterns in residential, agricultural, and industrial sectors.<br>
+                    4. <strong>Anomaly Detection:</strong> Flags unusual consumption that might indicate leaks or inefficiencies.<br><br>
+                    <em>Example:</em> A city in California used ML predictions to reduce peak demand by 15%, saving millions of gallons during drought periods.`;
+                }
+                else if (query.includes('irrigat') || query.includes('agricultur') || query.includes('farm')) {
+                    response = `<strong>Smart Irrigation with ML:</strong><br><br>
+                    ML transforms traditional irrigation into precision agriculture:<br><br>
+                    1. <strong>Soil Moisture Prediction:</strong> ML models analyze soil sensors, weather data, and crop characteristics to determine exactly when and how much to irrigate.<br>
+                    2. <strong>Crop-Specific Models:</strong> Different algorithms for different crops (rice needs more water than wheat).<br>
+                    3. <strong>Evapotranspiration Estimation:</strong> ML calculates water loss from soil and plants more accurately than traditional formulas.<br>
+                    4. <strong>Integration with IoT:</strong> ML algorithms control automated irrigation systems based on real-time data.<br><br>
+                    <em>Result:</em> Farmers using ML-driven irrigation typically save 20-40% water while maintaining or increasing crop yields.`;
+                }
+                else if (query.includes('leak') || query.includes('wast') || query.includes('loss')) {
+                    response = `<strong>ML for Leak Detection:</strong><br><br>
+                    Machine learning helps identify water leaks in distribution systems:<br><br>
+                    1. <strong>Pressure Pattern Analysis:</strong> ML algorithms detect subtle changes in water pressure that indicate leaks.<br>
+                    2. <strong>Acoustic Monitoring:</strong> ML analyzes sounds from pipes to identify leak signatures.<br>
+                    3. <strong>Flow Anomaly Detection:</strong> Unexpected changes in flow rates trigger alerts.<br>
+                    4. <strong>Predictive Maintenance:</strong> ML predicts which pipe sections are likely to fail based on age, material, and environmental factors.<br><br>
+                    <em>Impact:</em> Cities using ML leak detection reduce non-revenue water (lost water) by 15-25%, saving millions of dollars annually.`;
+                }
+                else {
+                    response = `<strong>Machine Learning in Water Management:</strong><br><br>
+                    ML applications in water management include:<br><br>
+                    • <strong>Demand Forecasting:</strong> Predicting future water needs<br>
+                    • <strong>Quality Monitoring:</strong> Detecting contaminants in real-time<br>
+                    • <strong>Infrastructure Management:</strong> Optimizing pump schedules and pipe networks<br>
+                    • <strong>Drought Prediction:</strong> Early warning systems for water scarcity<br>
+                    • <strong>Resource Allocation:</strong> Optimizing water distribution during shortages<br><br>
+                    Would you like me to explain any of these applications in more detail?`;
+                }
+            }
+            // Groundwater management questions
+            else if (query.includes('groundwater') || query.includes('aquifer') || query.includes('water table')) {
+                if (query.includes('recharge') || query.includes('replenish')) {
+                    response = `<strong>Groundwater Recharge Explained:</strong><br><br>
+                    Groundwater recharge is the process of adding water back to aquifers:<br><br>
+                    1. <strong>Natural Recharge:</strong> Rainfall and surface water (rivers, lakes) that seep into the ground.<br>
+                    2. <strong>Artificial Recharge:</strong> Human-made methods to increase recharge:<br>
+                    &nbsp;&nbsp;• <strong>Recharge Wells:</strong> Direct injection of water into aquifers<br>
+                     &nbsp;&nbsp;• <strong>Check Dams:</strong> Slow down runoff to increase infiltration<br>
+                     &nbsp;&nbsp;• <strong>Percolation Tanks:</strong> Store water to allow slow percolation<br>
+                     &nbsp;&nbsp;• <strong>Managed Aquifer Recharge (MAR):</strong> Intentional recharge using excess surface water<br><br>
+                     ML can optimize recharge by predicting the best locations, timing, and methods based on geological data and water availability.`;
+                }
+                else if (query.includes('deplet') || query.includes('decline') || query.includes('drop')) {
+                    response = `<strong>Groundwater Depletion Solutions:</strong><br><br>
+                    When water tables are dropping (like the -2.1 m/year shown on the dashboard), solutions include:<br><br>
+                    1. <strong>Demand Management:</strong> Reduce water use through efficient irrigation, recycling, and conservation.<br>
+                    2. <strong>Supply Augmentation:</strong> Increase recharge through artificial methods.<br>
+                    3. <strong>Regulatory Measures:</strong> Well spacing rules, pumping limits, and protected zones.<br>
+                    4. <strong>Economic Instruments:</strong> Water pricing, subsidies for efficient technology.<br>
+                    5. <strong>Community Participation:</strong> Water user associations for local management.<br><br>
+                    ML helps by identifying which combinations of these solutions will be most effective in specific areas.`;
+                }
+                else {
+                    response = `<strong>Groundwater Management Basics:</strong><br><br>
+                    Groundwater is water stored in underground aquifers. Key concepts:<br><br>
+                    • <strong>Water Table:</strong> The upper level of groundwater<br>
+                    • <strong>Aquifer:</strong> A geological formation that stores and transmits water<br>
+                    • <strong>Recharge:</strong> Water entering the aquifer (like deposits)<br>
+                    • <strong>Discharge:</strong> Water leaving through wells, springs, etc. (like withdrawals)<br>
+                    • <strong>Sustainable Yield:</strong> The amount that can be withdrawn without long-term depletion<br><br>
+                    The goal is to balance recharge and discharge for long-term sustainability.`;
+                }
+            }
+            // General water management questions
+            else if (query.includes('save') || query.includes('conserve') || query.includes('efficient')) {
+                response = `<strong>Water Conservation Strategies:</strong><br><br>
+                Water can be saved through:<br><br>
+                1. <strong>Agricultural Efficiency (80% of use):</strong><br>
+                   &nbsp;&nbsp;• Drip/sprinkler irrigation instead of flood irrigation<br>
+                   &nbsp;&nbsp;• Soil moisture sensors to water only when needed<br>
+                   &nbsp;&nbsp;• Crop selection based on water availability<br>
+                   &nbsp;&nbsp;• ML-based precision irrigation scheduling<br><br>
+                2. <strong>Urban/Industrial Efficiency:</strong><br>
+                   &nbsp;&nbsp;• Water-efficient appliances and fixtures<br>
+                   &nbsp;&nbsp;• Leak detection and repair programs<br>
+                   &nbsp;&nbsp;• Greywater recycling systems<br>
+                   &nbsp;&nbsp;• Industrial water reuse and recycling<br><br>
+                3. <strong>Policy Measures:</strong><br>
+                   &nbsp;&nbsp;• Water pricing that encourages conservation<br>
+                   &nbsp;&nbsp;• Building codes requiring water efficiency<br>
+                   &nbsp;&nbsp;• Public awareness campaigns<br>`;
+            }
+            else if (query.includes('quality') || query.includes('contaminat') || query.includes('pollut')) {
+                response = `<strong>Water Quality Management:</strong><br><br>
+                Common groundwater contaminants and solutions:<br><br>
+                1. <strong>Nitrates (from fertilizers):</strong><br>
+                   &nbsp;&nbsp;• Source: Agricultural runoff<br>
+                   &nbsp;&nbsp;• Health Risk: Blue baby syndrome, cancer risks<br>
+                   &nbsp;&nbsp;• Solutions: Better fertilizer management, buffer zones, treatment<br><br>
+                2. <strong>Salinity (from over-pumping):</strong><br>
+                   &nbsp;&nbsp;• Source: Saltwater intrusion in coastal areas<br>
+                   &nbsp;&nbsp;• Impact: Makes water unusable for irrigation<br>
+                   &nbsp;&nbsp;• Solutions: Managed recharge, pumping controls<br><br>
+                3. <strong>Industrial Pollutants:</strong><br>
+                   &nbsp;&nbsp;• Source: Factories, mining, waste disposal<br>
+                   &nbsp;&nbsp;• Solutions: Strict regulations, monitoring, remediation<br><br>
+                ML helps by predicting contamination spread and optimizing treatment strategies.`;
+            }
+            else {
+                response = `I understand you're asking about "${query}". As a water management assistant, I specialize in:<br><br>
+                1. <strong>Machine Learning applications</strong> for water management<br>
+                2. <strong>Groundwater sustainability</strong> strategies<br>
+                3. <strong>Water conservation</strong> techniques<br>
+                4. <strong>Quality protection</strong> methods<br><br>
+                Could you rephrase your question or ask about one of these specific areas? You can also click the quick question buttons above for common topics.`;
+            }
+            
+            // Add response with typing effect
+            simulateTyping(response);
+        }
+        
+        function simulateTyping(text) {
+            const messagesDiv = document.getElementById('chatbotMessages');
+            const typingIndicator = document.createElement('div');
+            typingIndicator.className = 'message message-bot';
+            typingIndicator.id = 'typingIndicator';
+            typingIndicator.innerHTML = '<i class="fas fa-ellipsis-h"></i>';
+            messagesDiv.appendChild(typingIndicator);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            
+            // Remove typing indicator and add actual message after delay
+            setTimeout(() => {
+                document.getElementById('typingIndicator').remove();
+                addBotMessage(text);
+                addQuickQuestions();
+            }, 1000);
+        }
+        
+        function initializeCharts() {
+            // Water Level Chart
+            const waterLevelCtx = document.getElementById('waterLevelChart').getContext('2d');
+            waterLevelChart = new Chart(waterLevelCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                    datasets: [{
+                        label: 'Groundwater Level (m below surface)',
+                        data: [12, 13, 14, 16, 18, 20, 18, 16, 15, 14, 13, 12.5],
+                        borderColor: '#1a6fb4',
+                        backgroundColor: 'rgba(26, 111, 180, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            reverse: true,
+                            title: {
+                                display: true,
+                                text: 'Depth (m)'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Water Quality Chart
+            const qualityCtx = document.getElementById('qualityChart').getContext('2d');
+            qualityChart = new Chart(qualityCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['pH', 'TDS', 'Nitrate', 'Fluoride', 'Chloride', 'Hardness'],
+                    datasets: [{
+                        label: 'Current Level',
+                        data: [7.2, 450, 12, 0.8, 110, 180],
+                        backgroundColor: [
+                            'rgba(40, 167, 69, 0.7)',
+                            'rgba(40, 167, 69, 0.7)',
+                            'rgba(255, 193, 7, 0.7)',
+                            'rgba(40, 167, 69, 0.7)',
+                            'rgba(40, 167, 69, 0.7)',
+                            'rgba(40, 167, 69, 0.7)'
+                        ],
+                        borderColor: [
+                            '#28a745',
+                            '#28a745',
+                            '#ffc107',
+                            '#28a745',
+                            '#28a745',
+                            '#28a745'
+                        ],
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'Safe Limit',
+                        data: [8.5, 500, 10, 1.5, 250, 300],
+                        backgroundColor: 'rgba(108, 117, 125, 0.2)',
+                        borderColor: 'rgba(108, 117, 125, 0.8)',
+                        borderWidth: 1,
+                        type: 'line',
+                        fill: false,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+            
+            // Prediction Chart
+            const predictionCtx = document.getElementById('predictionChart').getContext('2d');
+            predictionChart = new Chart(predictionCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'],
+                    datasets: [
+                        {
+                            label: 'Historical Data',
+                            data: [12, 13, 14, 16, 18, 20, 18, 16, 15, 14, 13, 12.5, null, null, null],
+                            borderColor: '#1a6fb4',
+                            backgroundColor: 'rgba(26, 111, 180, 0.1)',
+                            borderWidth: 3,
+                            fill: false
+                        },
+                        {
+                            label: 'AI Prediction',
+                            data: [null, null, null, null, null, null, null, null, null, null, null, 12.5, 13.5, 15, 17],
+                            borderColor: '#dc3545',
+                            backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                            borderWidth: 3,
+                            borderDash: [5, 5],
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            reverse: true,
+                            title: {
+                                display: true,
+                                text: 'Depth (m)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function initializeMap() {
+            // Initialize Leaflet map
+            map = L.map('mapContainer').setView([20.5937, 78.9629], 5);
+            
+            // Add OpenStreetMap tiles
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            
+            // Add sample risk zones
+            const safeZone = L.circle([20.5, 78.5], {
+                color: '#28a745',
+                fillColor: '#28a745',
+                fillOpacity: 0.3,
+                radius: 50000
+            }).addTo(map).bindPopup('<b>Safe Zone</b><br>Groundwater levels stable<br>Low extraction rate');
+            
+            const warningZone = L.circle([21.0, 79.5], {
+                color: '#ffc107',
+                fillColor: '#ffc107',
+                fillOpacity: 0.3,
+                radius: 60000
+            }).addTo(map).bindPopup('<b>Warning Zone</b><br>Moderate depletion<br>Reduce extraction by 15%');
+            
+            const criticalZone = L.circle([19.5, 77.5], {
+                color: '#dc3545',
+                fillColor: '#dc3545',
+                fillOpacity: 0.3,
+                radius: 40000
+            }).addTo(map).bindPopup('<b>Critical Zone</b><br>Severe depletion<br>Immediate action required');
+            
+            // Add user location marker
+            L.marker([20.0, 79.0]).addTo(map)
+                .bindPopup('<b>Your Location</b><br>Zone C-7<br>Risk Score: 68')
+                .openPopup();
+        }
+        
+        function loadCGWBData() {
+            alert('Loading latest groundwater data from CGWB (Central Ground Water Board)...\n\nThis would integrate real-time data from government sources in a production environment.');
+            // In a real application, this would fetch data from CGWB API
+        }
+        
+        function calculateSustainability() {
+            const depth = parseFloat(document.getElementById('borewell-depth').value);
+            const capacity = parseFloat(document.getElementById('motor-capacity').value);
+            const hours = parseFloat(document.getElementById('daily-hours').value);
+            const waterTable = parseFloat(document.getElementById('water-table').value);
+            
+            // Calculate water extraction (simplified calculation)
+            const extractionRate = capacity * 1000; // liters per hour (simplified)
+            const dailyExtraction = extractionRate * hours;
+            const monthlyExtraction = dailyExtraction * 30;
+            
+            // Calculate sustainability score
+            let score = 100;
+            
+            if (waterTable > depth * 0.7) {
+                score -= 40; // Water table too low
+            }
+            
+            if (dailyExtraction > 10000) {
+                score -= 30; // Excessive extraction
+            } else if (dailyExtraction > 5000) {
+                score -= 15; // High extraction
+            }
+            
+            if (hours > 6) {
+                score -= 20; // Excessive usage time
+            }
+            
+            // Ensure score is within bounds
+            score = Math.max(0, Math.min(100, score));
+            
+            // Determine status
+            let status, statusClass, statusText;
+            if (score >= 70) {
+                status = 'Sustainable';
+                statusClass = 'status-safe';
+                statusText = 'Your water usage is within sustainable limits.';
+            } else if (score >= 40) {
+                status = 'Moderate Risk';
+                statusClass = 'status-warning';
+                statusText = 'Your water usage is moderately high. Consider reducing extraction.';
+            } else {
+                status = 'Unsustainable';
+                statusClass = 'status-critical';
+                statusText = 'Your water usage is unsustainable. Immediate action required.';
+            }
+            
+            // Generate recommendations
+            let recommendations = '';
+            if (dailyExtraction > 10000) {
+                recommendations += '<li>Reduce daily extraction by at least 30%</li>';
+            }
+            if (waterTable > depth * 0.7) {
+                recommendations += '<li>Consider deepening borewell or reducing dependency</li>';
+            }
+            if (hours > 6) {
+                recommendations += '<li>Reduce pumping hours to maximum 4 hours per day</li>';
+            }
+            if (capacity > 10) {
+                recommendations += '<li>Consider installing a smaller capacity pump</li>';
+            }
+            
+            if (recommendations === '') {
+                recommendations = '<li>Continue current practices, but monitor regularly</li>';
+            }
+            
+            // Display results
+            const resultsHTML = `
+                <div style="text-align: center;">
+                    <div class="risk-score ${score >= 70 ? 'risk-low' : score >= 40 ? 'risk-medium' : 'risk-high'}">${score}</div>
+                    <div class="status-indicator ${statusClass}" style="margin-bottom: 20px;">${status}</div>
+                    <p>${statusText}</p>
+                    
+                    <div style="background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                        <h4>Usage Summary</h4>
+                        <p><strong>Daily Extraction:</strong> ${dailyExtraction.toLocaleString()} liters</p>
+                        <p><strong>Monthly Extraction:</strong> ${monthlyExtraction.toLocaleString()} liters</p>
+                        <p><strong>Water Table Safety Margin:</strong> ${(depth - waterTable).toFixed(1)} meters remaining</p>
+                    </div>
+                    
+                    <div>
+                        <h4>Recommendations</h4>
+                        <ul class="action-list" style="text-align: left;">
+                            ${recommendations}
+                            <li>Install rainwater harvesting to reduce groundwater dependency</li>
+                            <li>Consider drip irrigation for agricultural use</li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('calculator-results').innerHTML = resultsHTML;
+        }
+        
+        function submitReport() {
+            const location = document.getElementById('issue-location').value;
+            const issueType = document.getElementById('issue-type').value;
+            
+            if (!location || !issueType) {
+                alert('Please enter both location and issue type');
+                return;
+            }
+            
+            // Get issue type text
+            const issueTypeText = document.getElementById('issue-type').options[document.getElementById('issue-type').selectedIndex].text;
+            
+            // Create new report
+            const reportId = Date.now();
+            const report = {
+                id: reportId,
+                location: location,
+                issueType: issueTypeText,
+                timestamp: new Date().toLocaleDateString('en-US', { 
+                    weekday: 'short', 
+                    year: 'numeric', 
+                    month: 'short', 
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                }),
+                status: 'New'
+            };
+            
+            // Save to local storage (in a real app, this would go to a backend)
+            const reports = JSON.parse(localStorage.getItem('aquainsight_reports') || '[]');
+            reports.unshift(report);
+            localStorage.setItem('aquainsight_reports', JSON.stringify(reports));
+            
+            // Clear form
+            document.getElementById('issue-location').value = '';
+            document.getElementById('issue-type').value = '';
+            
+            // Reload reports
+            loadReports();
+            
+            // Update risk score (simulate)
+            updateRiskScore();
+            
+            alert('Thank you for your report! This will help update local risk assessments.');
+        }
+        
+        function loadReports() {
+            const reports = JSON.parse(localStorage.getItem('aquainsight_reports') || '[]');
+            const reportsList = document.getElementById('reports-list');
+            
+            if (reports.length === 0) {
+                reportsList.innerHTML = `
+                    <div style="text-align: center; padding: 30px; background-color: #f8f9fa; border-radius: 8px;">
+                        <i class="fas fa-inbox" style="font-size: 3rem; color: #ddd; margin-bottom: 15px;"></i>
+                        <p>No community reports yet. Be the first to report a groundwater issue in your area!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let reportsHTML = '';
+            reports.slice(0, 5).forEach(report => {
+                let statusClass = 'status-indicator';
+                if (report.status === 'New') {
+                    statusClass += ' status-warning';
+                } else if (report.status === 'Resolved') {
+                    statusClass += ' status-safe';
+                } else {
+                    statusClass += ' status-critical';
+                }
+                
+                reportsHTML += `
+                    <div class="alert alert-info" style="justify-content: space-between; align-items: flex-start;">
+                        <div>
+                            <strong>${report.location}</strong>
+                            <p>Issue: ${report.issueType}</p>
+                            <small>Reported: ${report.timestamp}</small>
+                        </div>
+                        <span class="${statusClass}">${report.status}</span>
+                    </div>
+                `;
+            });
+            
+            reportsList.innerHTML = reportsHTML;
+        }
+        
+        function updateRiskScore() {
+            // Simulate risk score update based on community reports
+            const reports = JSON.parse(localStorage.getItem('aquainsight_reports') || '[]');
+            const newReportsCount = reports.filter(r => r.status === 'New').length;
+            
+            // Increase risk score based on new reports
+            let currentScore = parseInt(document.getElementById('risk-score').textContent);
+            let newScore = Math.min(100, currentScore + (newReportsCount * 2));
+            
+            // Update display
+            document.getElementById('risk-score').textContent = newScore;
+            
+            // Update status indicator
+            const statusElement = document.getElementById('overall-status');
+            if (newScore >= 70) {
+                statusElement.textContent = 'Safe';
+                statusElement.className = 'status-indicator status-safe';
+                document.getElementById('risk-score').className = 'risk-score risk-low';
+            } else if (newScore >= 40) {
+                statusElement.textContent = 'Warning';
+                statusElement.className = 'status-indicator status-warning';
+                document.getElementById('risk-score').className = 'risk-score risk-medium';
+            } else {
+                statusElement.textContent = 'Critical';
+                statusElement.className = 'status-indicator status-critical';
+                document.getElementById('risk-score').className = 'risk-score risk-high';
+            }
+        }
+        
+        function runAdvancedPrediction() {
+            alert('Running advanced AI prediction model...\n\nIn a production environment, this would:\n1. Fetch latest groundwater data\n2. Apply LSTM neural network model\n3. Analyze rainfall forecasts\n4. Consider extraction patterns\n5. Generate updated predictions');
+            
+            // Simulate updated predictions
+            const predictionValues = document.querySelectorAll('.prediction-value');
+            predictionValues[0].textContent = '-1.5m';
+            predictionValues[1].textContent = '-3.2m';
+            predictionValues[2].textContent = '-5.1m';
+        }
+        
+        function switchTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            document.getElementById(tabName).classList.add('active');
+            
+            // Activate clicked tab
+            event.target.classList.add('active');
+            
+            // If map tab is selected, invalidate map size to ensure proper rendering
+            if (tabName === 'map' && map) {
+                setTimeout(() => {
+                    map.invalidateSize();
+                }, 100);
+            }
+        }
+        
+        function simulateDataUpdates() {
+            // Simulate real-time data updates
+            setInterval(() => {
+                // Update risk score slightly
+                const currentScore = parseInt(document.getElementById('risk-score').textContent);
+                const change = Math.floor(Math.random() * 5) - 2; // -2 to +2
+                const newScore = Math.max(0, Math.min(100, currentScore + change));
+                
+                if (newScore !== currentScore) {
+                    document.getElementById('risk-score').textContent = newScore;
+                    
+                    // Update status if needed
+                    if ((currentScore >= 70 && newScore < 70) || (currentScore < 70 && newScore >= 70) ||
+                        (currentScore >= 40 && newScore < 40) || (currentScore < 40 && newScore >= 40)) {
+                        updateRiskScore();
+                    }
+                }
+            }, 10000); // Update every 10 seconds
+        }
+    </script>
+</body>
+</html>
